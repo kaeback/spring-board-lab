@@ -27,8 +27,9 @@
 - **`LogFilter`** — 모든 요청의 시작/끝을 로그로 남기는 서블릿 필터 (디스패처서블릿보다 앞단에서 동작)
 - **`LoginCheckInterceptor`** — `/boards/write`, `/boards/*/edit`, `/boards/*/delete` 요청에서 로그인 여부를 검사하는 인터셉터 (디스패처서블릿과 컨트롤러 사이에서 동작)
 - 지금까지 각 컨트롤러 메서드마다 반복하던 "세션 확인 후 `/login`으로 redirect" 코드를 `WebConfig`에 등록한 인터셉터 한 곳으로 모았다
-- 컨트롤러에는 여전히 **작성자 본인 여부**(`isOwner`) 검사가 남는다 — 이건 "로그인했는지"가 아니라 "이 글의 주인인지"를 따지는 것이라 인터셉터가 대신할 수 없다
+- **작성자 본인 여부**는 인터셉터가 대신할 수 없다 — "로그인했는지"가 아니라 "이 글의 주인인지"를 따지는 것이기 때문이다. 수정·삭제 전에 `boardService.checkOwner()`를 부른다
 - **예외 처리와 오류 페이지** — 없는 글을 요청하면 `BoardNotFoundException`(`@ResponseStatus(NOT_FOUND)`)을 던지고, 스프링 부트 `BasicErrorController`가 `templates/error/404.html`을 보여 준다. 그 밖의 서버 오류는 `error/5xx.html` (이전 단계까지는 500 Whitelabel 화면)
+- **`@ControllerAdvice`로 예외 직접 잡기** — 남의 글을 수정·삭제하려 하면 `checkOwner()`가 `BoardAccessDeniedException`을 던지고, `ViewExceptionAdvice`의 `@ExceptionHandler`가 잡아 **403** 상태와 `error/403.html` 안내 화면을 보여 준다 (이전 단계까지는 조용히 상세 화면으로 redirect)
 
 ### 아직 없는 것 (다음 단계에서 추가)
 파일 첨부 · 페이징 · 댓글 API · 테스트 · 시큐리티 · AI
@@ -68,7 +69,8 @@ net.datasa.board
 ├─ controller
 │   ├─ BoardController         게시판 요청 처리(CRUD) + 검증 (로그인 확인은 인터셉터가 담당)
 │   ├─ MemberController        회원가입·로그인·로그아웃 + 검증
-│   └─ HomeController          "/" → 게시판으로 이동
+│   ├─ HomeController          "/" → 게시판으로 이동
+│   └─ ViewExceptionAdvice     화면 컨트롤러 예외 처리 (@ControllerAdvice, 남의 글 → 403)
 ├─ service
 │   ├─ BoardService            게시판 비즈니스 로직 (트랜잭션 경계 포함)
 │   └─ MemberService           회원 가입·로그인 검증
@@ -79,7 +81,8 @@ net.datasa.board
 │   ├─ Board                   게시글 엔티티 (@Entity, 작성자 → Member @ManyToOne)
 │   └─ Member                  회원 엔티티 (@Entity)
 ├─ exception
-│   └─ BoardNotFoundException   없는 글 요청 → 404 (@ResponseStatus)
+│   ├─ BoardNotFoundException   없는 글 요청 → 404 (@ResponseStatus)
+│   └─ BoardAccessDeniedException  남의 글 수정·삭제 → 403 (ViewExceptionAdvice가 처리)
 ├─ dto
 │   ├─ BoardForm                글쓰기/수정 입력 폼 (검증 애너테이션 포함)
 │   ├─ LoginForm                로그인 입력 폼 (검증 애너테이션 포함)

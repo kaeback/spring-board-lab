@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>권한이 없습니다</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<!--
+  step5: 권한 없음(403) 안내 화면.
+  ViewExceptionAdvice가 BoardAccessDeniedException을 잡아 message, boardId를 모델에 담고 이 화면을 고른다.
+  BasicErrorController가 403 오류 페이지로 이 파일을 쓸 때는 message·boardId가 없으므로 기본 문구를 보여 준다.
+-->
+<header th:replace="~{fragments/layout :: topbar}"></header>
+<div class="container">
+    <div class="card">
+        <h1>권한이 없습니다</h1>
+        <p th:text="${message} ?: '이 작업을 할 권한이 없습니다.'">본인이 쓴 글만 수정·삭제할 수 있습니다.</p>
+        <a class="btn" th:if="${boardId}" th:href="@{/boards/{id}(id=${boardId})}">글로 돌아가기</a>
+        <a class="btn" th:href="@{/boards}">목록으로</a>
+    </div>
+</div>
+</body>
+</html>

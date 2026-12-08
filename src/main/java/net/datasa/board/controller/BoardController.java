@@ -18,7 +18,8 @@ import org.springframework.web.bind.annotation.*;
  *
  * step5: 로그인 여부 확인은 {@code LoginCheckInterceptor}가 담당한다.
  * 따라서 컨트롤러에는 "로그인 안 했으면 redirect" 코드가 더 이상 없다.
- * (단, "작성자 본인인지"를 따지는 권한 검사는 인터셉터가 못 하므로 여기 남는다.)
+ * (단, "작성자 본인인지"는 인터셉터가 모르므로 boardService.checkOwner()로 확인한다.
+ *  본인이 아니면 예외가 나고, ViewExceptionAdvice가 잡아 403 화면을 보여 준다.)
  */
 @Controller
 @RequiredArgsConstructor
@@ -68,9 +69,7 @@ public class BoardController {
     /** 글 수정 화면 (작성자 본인만) */
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, HttpSession session, Model model) {
-        if (!boardService.isOwner(id, loginMember(session).getLoginId())) {
-            return "redirect:/boards/" + id;
-        }
+        boardService.checkOwner(id, loginMember(session).getLoginId());   // 없는 글 404, 남의 글 403
         Board board = boardService.getById(id);
         BoardForm form = new BoardForm();
         form.setTitle(board.getTitle());
@@ -87,9 +86,7 @@ public class BoardController {
                        BindingResult bindingResult,
                        HttpSession session,
                        Model model) {
-        if (!boardService.isOwner(id, loginMember(session).getLoginId())) {
-            return "redirect:/boards/" + id;
-        }
+        boardService.checkOwner(id, loginMember(session).getLoginId());
         if (bindingResult.hasErrors()) {
             model.addAttribute("boardId", id);
             return "board/edit";
@@ -101,9 +98,8 @@ public class BoardController {
     /** 글 삭제 (작성자 본인만) */
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, HttpSession session) {
-        if (boardService.isOwner(id, loginMember(session).getLoginId())) {
-            boardService.delete(id);
-        }
+        boardService.checkOwner(id, loginMember(session).getLoginId());
+        boardService.delete(id);
         return "redirect:/boards";
     }
 }

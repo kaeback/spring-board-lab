@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import net.datasa.board.domain.Board;
 import net.datasa.board.domain.Member;
 import net.datasa.board.dto.BoardForm;
+import net.datasa.board.exception.BoardAccessDeniedException;
 import net.datasa.board.exception.BoardNotFoundException;
 import net.datasa.board.repository.BoardRepository;
 import net.datasa.board.repository.MemberRepository;
@@ -88,5 +89,19 @@ public class BoardService {
      */
     public boolean isOwner(Long id, String loginId) {
         return boardRepository.existsByIdAndWriterLoginId(id, loginId);
+    }
+
+    /**
+     * 수정·삭제 전에 작성자 본인인지 확인한다. (step5)
+     * 글이 없으면 404(BoardNotFoundException), 본인이 아니면 403(BoardAccessDeniedException)을 던진다.
+     * 글이 있는지를 먼저 보는 이유: isOwner는 없는 글에도 false를 돌려주므로, 그대로 두면 없는 글이 403이 된다.
+     */
+    public void checkOwner(Long id, String loginId) {
+        if (!boardRepository.existsById(id)) {
+            throw new BoardNotFoundException(id);
+        }
+        if (!isOwner(id, loginId)) {
+            throw new BoardAccessDeniedException(id);
+        }
     }
 }
